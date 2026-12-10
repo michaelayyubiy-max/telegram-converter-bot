@@ -71,12 +71,6 @@ def get_yt_dlp_opts(outtmpl: str, target: str = "video") -> dict:
         'outtmpl': outtmpl,
         'ffmpeg_location': FFMPEG_PATH,
         'socket_timeout': 15,
-        'extractor_args': {
-            'youtube': {
-                'player_client': ['android'],
-                'player_skip': ['web', 'configs', 'ios', 'mweb'],
-            },
-        },
         'http_headers': {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         }
@@ -97,8 +91,8 @@ def get_yt_dlp_opts(outtmpl: str, target: str = "video") -> dict:
         opts['skip_download'] = True
         opts['writethumbnail'] = True
     else:
-        # Prioritize single pre-merged 720p or 480p streams for blazing speed (<3s)
-        opts['format'] = '18/b[filesize<48M]/b[height<=720]/b[height<=480]/best[height<=720]/best'
+        # Prioritize single pre-merged 720p or 480p streams, fallback to mp4 video+audio merge
+        opts['format'] = '18/b[filesize<48M]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best'
         opts['merge_output_format'] = 'mp4'
 
     return opts
