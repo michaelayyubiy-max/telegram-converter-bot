@@ -182,3 +182,75 @@ def ocr_extract_text(input_path: str) -> str:
         return "\n".join(lines) if lines else "Rasm ichida hech qanday matn topilmadi."
     except Exception as e:
         return f"Matnni ajratishda xatolik: {e}"
+
+def images_to_pdf(image_paths: list[str], output_path: str) -> str:
+    """Combines multiple images into a single multi-page PDF"""
+    if not image_paths:
+        raise ValueError("Rasmlar ro'yxati bo'sh.")
+
+    rgb_images = []
+    try:
+        for p in image_paths:
+            im = load_image(p)
+            if im.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                if im.mode == "P":
+                    im = im.convert("RGBA")
+                bg.paste(im, mask=im.split()[-1] if im.mode == "RGBA" else None)
+                im.close()
+                im = bg
+            elif im.mode != "RGB":
+                converted = im.convert("RGB")
+                im.close()
+                im = converted
+            rgb_images.append(im)
+
+        first, rest = rgb_images[0], rgb_images[1:]
+        first.save(output_path, "PDF", save_all=True, append_images=rest, resolution=150.0)
+    finally:
+        for im in rgb_images:
+            try:
+                im.close()
+            except Exception:
+                pass
+    return output_path
+
+def images_to_docx(image_paths: list[str], output_path: str) -> str:
+    """Combines multiple images into a single Word (.docx) document"""
+    if not image_paths:
+        raise ValueError("Rasmlar ro'yxati bo'sh.")
+
+    import io
+    import docx
+    from docx.shared import Inches
+
+    doc = docx.Document()
+    for idx, p in enumerate(image_paths):
+        im = load_image(p)
+        try:
+            if im.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                if im.mode == "P":
+                    im = im.convert("RGBA")
+                bg.paste(im, mask=im.split()[-1] if im.mode == "RGBA" else None)
+                im.close()
+                im = bg
+            elif im.mode != "RGB":
+                converted = im.convert("RGB")
+                im.close()
+                im = converted
+
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            buf.seek(0)
+            doc.add_picture(buf, width=Inches(6.0))
+            if idx < len(image_paths) - 1:
+                doc.add_paragraph("")
+        finally:
+            try:
+                im.close()
+            except Exception:
+                pass
+
+    doc.save(output_path)
+    return output_path

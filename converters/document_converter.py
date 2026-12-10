@@ -740,3 +740,21 @@ def pptx_to_images(input_path: str, output_dir: str) -> str:
             zf.write(im, arcname=Path(im).name)
             
     return out_zip
+
+def merge_pdfs(pdf_paths: list[str], output_path: str) -> str:
+    """Merges multiple PDF files into a single PDF"""
+    if not pdf_paths:
+        raise ValueError("PDF fayllar ro'yxati bo'sh.")
+
+    merged = pymupdf.open()
+    try:
+        for p in pdf_paths:
+            src = pymupdf.open(p)
+            try:
+                merged.insert_pdf(src)
+            finally:
+                src.close()
+        merged.save(output_path, deflate=True, garbage=3)
+    finally:
+        merged.close()
+    return output_path

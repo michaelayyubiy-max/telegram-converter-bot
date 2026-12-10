@@ -7,6 +7,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # Telegram Bot Token
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", "6719046525"))
 
 # Directories
 TEMP_DIR = BASE_DIR / "temp"
@@ -25,3 +26,10 @@ if not FFMPEG_PATH or not os.path.exists(FFMPEG_PATH):
 # Limits
 MAX_DOWNLOAD_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB Telegram bot API limit
 MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024    # 50 MB Telegram bot API limit
+
+# Optional yt-dlp cookies file
+COOKIES_FILE = os.getenv("COOKIES_FILE", "")
+if not COOKIES_FILE:
+    candidate_cookies = BASE_DIR / "cookies.txt"
+    if candidate_cookies.exists():
+        COOKIES_FILE = str(candidate_cookies)

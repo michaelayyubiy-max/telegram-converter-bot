@@ -19,8 +19,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy source code
 COPY . .
 
-# Create temp directory
-RUN mkdir -p temp
+# Create temp directory with write permissions for non-root containers (e.g. HF Spaces)
+RUN mkdir -p /app/temp && chmod -R 777 /app/temp
+
+ENV PORT=7860
+EXPOSE 7860
 
 # Run bot
 CMD ["python", "bot.py"]

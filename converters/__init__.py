@@ -3,12 +3,14 @@ from .document_converter import (
     docx_to_pdf, docx_to_txt, docx_to_html, docx_to_images, docx_to_speech,
     xlsx_to_pdf, xlsx_to_csv, xlsx_to_json, xlsx_to_html,
     csv_to_xlsx, csv_to_pdf, csv_to_json, csv_to_html,
-    pptx_to_pdf, pptx_to_txt, pptx_to_images
+    pptx_to_pdf, pptx_to_txt, pptx_to_images,
+    merge_pdfs
 )
 from .image_converter import (
     convert_image_format, convert_to_telegram_sticker,
     convert_to_grayscale, invert_image_colors, compress_image,
-    scan_qr_code, ocr_extract_text
+    scan_qr_code, ocr_extract_text,
+    images_to_pdf, images_to_docx
 )
 from .audio_converter import (
     convert_audio, audio_to_voice_note, change_audio_speed, boost_audio_volume

@@ -4,7 +4,8 @@ def get_main_reply_keyboard() -> ReplyKeyboardMarkup:
     """Returns main menu reply keyboard"""
     kb = [
         [KeyboardButton(text="ℹ️ Bot haqida"), KeyboardButton(text="📋 Qo'llab-quvvatlanadigan formatlar")],
-        [KeyboardButton(text="💡 Yordam"), KeyboardButton(text="⚡ Tezkor QR-kod")]
+        [KeyboardButton(text="💡 Yordam"), KeyboardButton(text="⚡ Tezkor QR-kod")],
+        [KeyboardButton(text="📩 Takliflar")]
     ]
     return ReplyKeyboardMarkup(keyboard=kb, resize_keyboard=True)
 
@@ -216,7 +217,150 @@ def get_conversion_keyboard(category: str, task_id: str, original_ext: str = "")
             ]
         ]
         
+    # Add more files button (for batch/merge mode)
+    if category != "url":
+        buttons.append([InlineKeyboardButton(text="➕ Yana fayl qo'shish", callback_data=f"addmore:{task_id}")])
+
     # Cancel button at bottom
     buttons.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"cancel:{task_id}")])
     
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_batch_collecting_keyboard(batch_id: str, count: int) -> InlineKeyboardMarkup:
+    """Keyboard shown while collecting multiple files"""
+    buttons = []
+    if count >= 2:
+        buttons.append([InlineKeyboardButton(text=f"✅ Tayyor ({count} ta fayl) — Davom etish", callback_data=f"bdone:{batch_id}")])
+    buttons.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"cancel:{batch_id}")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_batch_keyboard(batch_id: str, batch_type: str, count: int) -> InlineKeyboardMarkup:
+    """Generates inline keyboard for batch of multiple files (merge or convert each)"""
+    buttons = []
+
+    if batch_type == "image":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📕 Hammasini bitta PDF ga", callback_data=f"b:{batch_id}:merge_pdf"),
+                InlineKeyboardButton(text="📝 Bitta Word (DOCX) ga", callback_data=f"b:{batch_id}:merge_docx"),
+            ],
+            [
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="🖼 Har birini PNG ga", callback_data=f"b:{batch_id}:each_png"),
+                InlineKeyboardButton(text="🖼 Har birini JPG ga", callback_data=f"b:{batch_id}:each_jpg"),
+            ],
+            [
+                InlineKeyboardButton(text="🎨 Har birini WEBP ga", callback_data=f"b:{batch_id}:each_webp"),
+                InlineKeyboardButton(text="📕 Har birini PDF ga", callback_data=f"b:{batch_id}:each_pdf"),
+            ],
+            [
+                InlineKeyboardButton(text="🎭 Har birini Stiker ga", callback_data=f"b:{batch_id}:each_sticker"),
+                InlineKeyboardButton(text="🗜 Har birini siqish", callback_data=f"b:{batch_id}:each_compress_img"),
+            ],
+        ]
+    elif batch_type == "pdf":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📕 Hammasini bitta PDF ga", callback_data=f"b:{batch_id}:merge_pdf"),
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="📝 Har birini Word (DOCX) ga", callback_data=f"b:{batch_id}:each_docx"),
+                InlineKeyboardButton(text="📄 Har birini Matn (TXT) ga", callback_data=f"b:{batch_id}:each_txt"),
+            ],
+            [
+                InlineKeyboardButton(text="🗜 Har birini siqish", callback_data=f"b:{batch_id}:each_compress_pdf"),
+                InlineKeyboardButton(text="🖼 Har birini Rasm (ZIP) ga", callback_data=f"b:{batch_id}:each_images"),
+            ],
+        ]
+    elif batch_type == "docx":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="📕 Har birini PDF ga", callback_data=f"b:{batch_id}:each_pdf"),
+                InlineKeyboardButton(text="📄 Har birini Matn (TXT) ga", callback_data=f"b:{batch_id}:each_txt"),
+            ],
+        ]
+    elif batch_type == "audio":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="🎵 Har birini MP3 ga", callback_data=f"b:{batch_id}:each_mp3"),
+                InlineKeyboardButton(text="🎙 Har birini Voice ga", callback_data=f"b:{batch_id}:each_voice"),
+            ],
+        ]
+    elif batch_type == "video":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="🎵 Har biridan MP3 olish", callback_data=f"b:{batch_id}:each_mp3"),
+                InlineKeyboardButton(text="🗜 Har birini siqish", callback_data=f"b:{batch_id}:each_compress_vid"),
+            ],
+        ]
+    elif batch_type == "text":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📕 Hammasini bitta PDF ga", callback_data=f"b:{batch_id}:merge_pdf"),
+                InlineKeyboardButton(text="📝 Bitta Word (DOCX) ga", callback_data=f"b:{batch_id}:merge_docx"),
+            ],
+            [
+                InlineKeyboardButton(text="📄 Bitta TXT faylga", callback_data=f"b:{batch_id}:merge_txt"),
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="📕 Har birini PDF ga", callback_data=f"b:{batch_id}:each_pdf"),
+                InlineKeyboardButton(text="📝 Har birini DOCX ga", callback_data=f"b:{batch_id}:each_docx"),
+            ],
+        ]
+    elif batch_type == "doc_mix":
+        buttons = [
+            [
+                InlineKeyboardButton(text="📕 Hammasini bitta PDF ga", callback_data=f"b:{batch_id}:merge_pdf"),
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ],
+            [
+                InlineKeyboardButton(text="📕 Har birini alohida PDF ga", callback_data=f"b:{batch_id}:each_pdf"),
+            ],
+        ]
+    else:
+        buttons = [
+            [
+                InlineKeyboardButton(text="📦 Hammasini ZIP arxivga", callback_data=f"b:{batch_id}:merge_zip"),
+            ]
+        ]
+
+    buttons.append([InlineKeyboardButton(text="➕ Yana fayl qo'shish", callback_data=f"addmore:{batch_id}")])
+    buttons.append([InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"cancel:{batch_id}")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_quick_video_keyboard(task_id: str) -> InlineKeyboardMarkup:
+    """Quick conversion options shown under downloaded video"""
+    buttons = [
+        [
+            InlineKeyboardButton(text="⚪ Dumaloq video", callback_data=f"c:{task_id}:note"),
+            InlineKeyboardButton(text="🎬 GIF", callback_data=f"c:{task_id}:gif"),
+        ],
+        [
+            InlineKeyboardButton(text="🗜 Hajmini siqish", callback_data=f"c:{task_id}:compress_vid"),
+            InlineKeyboardButton(text="🔇 Ovozini o'chirish", callback_data=f"c:{task_id}:mute"),
+        ]
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_quick_photo_keyboard(task_id: str) -> InlineKeyboardMarkup:
+    """Quick conversion options shown under downloaded photo"""
+    buttons = [
+        [
+            InlineKeyboardButton(text="📕 PDF ga aylantirish", callback_data=f"c:{task_id}:pdf"),
+            InlineKeyboardButton(text="🎭 Stiker qilish", callback_data=f"c:{task_id}:sticker"),
+        ]
+    ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)

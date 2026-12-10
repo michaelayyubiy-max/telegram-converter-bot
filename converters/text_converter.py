@@ -141,7 +141,7 @@ def parse_html_document(html_content: str):
     parser._flush()
 
     return {
-        "title": title or "Hujjat",
+        "title": title,
         "json_data": json_data,
         "dom_elements": parser.elements
     }
@@ -185,10 +185,11 @@ def html_to_clean_text(html_content: str) -> str:
 def html_to_docx(html_content: str, output_path: str, title: str = "") -> str:
     """Converts HTML page and embedded data to high quality Word document"""
     parsed = parse_html_document(html_content)
-    doc_title = title or parsed["title"] or "Hujjat"
+    doc_title = title or parsed["title"]
     
     doc = docx.Document()
-    doc.add_heading(doc_title, level=0)
+    if doc_title:
+        doc.add_heading(doc_title, level=0)
     
     # 1. Embedded JSON data (Dishes / Menu / Products)
     if parsed["json_data"] and isinstance(parsed["json_data"], dict):
@@ -247,7 +248,7 @@ def html_to_docx(html_content: str, output_path: str, title: str = "") -> str:
 def html_to_pdf(html_content: str, output_path: str, title: str = "") -> str:
     """Converts HTML and embedded data to high quality styled A4 PDF"""
     parsed = parse_html_document(html_content)
-    doc_title = title or parsed["title"] or "Hujjat"
+    doc_title = title or parsed["title"]
     
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -287,7 +288,7 @@ def html_to_pdf(html_content: str, output_path: str, title: str = "") -> str:
         textColor=colors.white,
     )
     
-    story = [Paragraph(html.escape(doc_title), title_style)]
+    story = [Paragraph(html.escape(doc_title), title_style)] if doc_title else []
     
     if parsed["json_data"] and isinstance(parsed["json_data"], dict):
         jd = parsed["json_data"]
@@ -352,7 +353,7 @@ def html_to_pdf(html_content: str, output_path: str, title: str = "") -> str:
     doc.build(story)
     return output_path
 
-def text_to_pdf(text: str, output_path: str, title: str = "Hujjat") -> str:
+def text_to_pdf(text: str, output_path: str, title: str = "") -> str:
     """Converts raw text or HTML to styled A4 PDF"""
     if "<html" in text[:500].lower() or "<!doctype html" in text[:500].lower():
         return html_to_pdf(text, output_path, title=title)
@@ -385,7 +386,7 @@ def text_to_pdf(text: str, output_path: str, title: str = "Hujjat") -> str:
         bottomMargin=40
     )
     
-    story = [Paragraph(html.escape(title), title_style)]
+    story = [Paragraph(html.escape(title), title_style)] if title else []
     for line in text.split("\n"):
         line = line.strip()
         if line:
@@ -397,7 +398,7 @@ def text_to_pdf(text: str, output_path: str, title: str = "Hujjat") -> str:
     pdf.build(story)
     return output_path
 
-def text_to_docx(text: str, output_path: str, title: str = "Hujjat") -> str:
+def text_to_docx(text: str, output_path: str, title: str = "") -> str:
     """Converts raw text or HTML to Word (.docx) document"""
     if "<html" in text[:500].lower() or "<!doctype html" in text[:500].lower():
         return html_to_docx(text, output_path, title=title)

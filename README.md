@@ -1,3 +1,13 @@
+---
+title: Universal Converter Bot
+emoji: 🚀
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🚀 Universal Telegram Converter & Downloader Bot (@aylantirpdf_bot)
 
 Barcha turdagi fayllarni (hujjatlar, rasmlar, videolar, audio, jadvallar, arxivlar va matnlarni) sifatli va tezkorlik bilan o'zaro bir-biriga aylantirib beruvchi hamda **Instagram, TikTok, YouTube, Twitter, Pinterest va istalgan ilovalardan** video va audiolarni yuklab, kerakli formatga o'tkazib beruvchi universal Telegram boti.

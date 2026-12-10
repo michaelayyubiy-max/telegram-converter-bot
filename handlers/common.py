@@ -1,8 +1,11 @@
-from aiogram import Router, F
+import html
+from aiogram import Router, F, Bot
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.enums import ParseMode
+from config import ADMIN_CHAT_ID
 from utils.keyboards import get_main_reply_keyboard
+from utils.task_store import task_store
 
 router = Router()
 
@@ -66,7 +69,7 @@ HELP_TEXT = """
 
 📌 <b>Fayl hajmi cheklovi:</b> Telegram orqali 50 MB gacha bo'lgan natijaviy fayllar yuboriladi. Katta videolar avtomatik siqib moslashtiriladi.
 
-👨‍💻 <b>Admin / Qo'llab-quvvatlash:</b> <a href="https://t.me/Vibecdruz">@Vibecdruz</a>
+👨‍💻 <b>Admin / Qo'llab-quvvatlash:</b> <a href="https://t.me/Maxsudiy">@Maxsudiy</a>
 Savol, taklif va yordam uchun adminga murojaat qilishingiz mumkin.
 """
 
@@ -113,29 +116,103 @@ ABOUT_TEXT = """
 Versiya: 3.0 Ultimate
 Tezkor, xavfsiz va barcha turdagi fayllarni hamda ijtimoiy tarmoq videolarini o'zaro sifatli aylantirish tizimi.
 
-👨‍💻 <b>Admin / Bog'lanish:</b> <a href="https://t.me/Vibecdruz">@Vibecdruz</a>
+👨‍💻 <b>Admin / Bog'lanish:</b> <a href="https://t.me/Maxsudiy">@Maxsudiy</a>
 
 ⚡ Bot Python, FFmpeg, yt-dlp, PyMuPDF, OpenCV, RapidOCR va ReportLab texnologiyalari asosida ishlaydi.
 """
 
+MENU_BUTTONS = {
+    "ℹ️ Bot haqida",
+    "📋 Qo'llab-quvvatlanadigan formatlar",
+    "💡 Yordam",
+    "⚡ Tezkor QR-kod",
+    "📩 Takliflar",
+}
+
 @router.message(CommandStart())
 async def cmd_start(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer(START_TEXT, parse_mode=ParseMode.HTML, reply_markup=get_main_reply_keyboard())
 
 @router.message(Command("help"))
 @router.message(F.text == "💡 Yordam")
 async def cmd_help(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer(HELP_TEXT, parse_mode=ParseMode.HTML)
 
 @router.message(Command("formats"))
 @router.message(F.text == "📋 Qo'llab-quvvatlanadigan formatlar")
 async def cmd_formats(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer(FORMATS_TEXT, parse_mode=ParseMode.HTML)
 
 @router.message(F.text == "ℹ️ Bot haqida")
 async def cmd_about(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer(ABOUT_TEXT, parse_mode=ParseMode.HTML)
 
 @router.message(F.text == "⚡ Tezkor QR-kod")
 async def cmd_quick_qr(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer("📱 QR-kod yaratish uchun istalgan matn yoki havolani yozib yuboring!")
+
+@router.message(F.text == "📩 Takliflar")
+async def cmd_suggestions(message: Message):
+    task_store.set_waiting_suggestion(message.from_user.id, True)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="❌ Bekor qilish", callback_data="cancel_suggestion")]
+    ])
+    await message.answer(
+        "📩 <b>Taklif va murojaatlar bo'limi</b>\n\n"
+        "Botni yaxshilash bo'yicha taklif, fikr yoki muammolaringizni yozib yuboring — xabaringiz to'g'ridan-to'g'ri adminga yetkaziladi.",
+        reply_markup=kb,
+        parse_mode=ParseMode.HTML
+    )
+
+@router.callback_query(F.data == "cancel_suggestion")
+async def cb_cancel_suggestion(callback: CallbackQuery):
+    task_store.set_waiting_suggestion(callback.from_user.id, False)
+    try:
+        await callback.message.edit_text("❌ <b>Taklif yuborish bekor qilindi.</b>", parse_mode=ParseMode.HTML)
+    except Exception:
+        pass
+    await callback.answer()
+
+@router.message(
+    lambda m: m.from_user is not None
+    and task_store.is_waiting_suggestion(m.from_user.id)
+    and not (m.text and (m.text.startswith("/") or m.text in MENU_BUTTONS))
+)
+async def handle_suggestion_message(message: Message, bot: Bot):
+    user = message.from_user
+    task_store.set_waiting_suggestion(user.id, False)
+
+    full_name = html.escape(user.full_name or "Noma'lum")
+    username = f"@{html.escape(user.username)}" if user.username else "yo'q"
+    header = (
+        f"📩 <b>Yangi taklif / murojaat!</b>\n\n"
+        f"👤 <b>Foydalanuvchi:</b> {full_name}\n"
+        f"🔗 <b>Username:</b> {username}\n"
+        f"🆔 <b>ID:</b> <code>{user.id}</code>\n"
+    )
+
+    try:
+        if message.text:
+            await bot.send_message(
+                ADMIN_CHAT_ID,
+                f"{header}\n💬 <b>Xabar:</b>\n{html.escape(message.text)}",
+                parse_mode=ParseMode.HTML
+            )
+        else:
+            await bot.send_message(ADMIN_CHAT_ID, header, parse_mode=ParseMode.HTML)
+            await message.forward(ADMIN_CHAT_ID)
+        await message.reply(
+            "✅ <b>Taklifingiz qabul qilindi va adminga yuborildi!</b>\nFikringiz uchun rahmat!",
+            parse_mode=ParseMode.HTML,
+            reply_markup=get_main_reply_keyboard()
+        )
+    except Exception:
+        await message.reply(
+            "⚠️ Taklifni yuborishda vaqtinchalik xatolik yuz berdi. Keyinroq qayta urinib ko'ring.",
+            parse_mode=ParseMode.HTML
+        )
