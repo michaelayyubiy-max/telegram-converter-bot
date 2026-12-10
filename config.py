@@ -27,9 +27,15 @@ if not FFMPEG_PATH or not os.path.exists(FFMPEG_PATH):
 MAX_DOWNLOAD_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB Telegram bot API limit
 MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024    # 50 MB Telegram bot API limit
 
-# Optional yt-dlp cookies file
+# Optional yt-dlp cookies file or raw cookies text env var
 COOKIES_FILE = os.getenv("COOKIES_FILE", "")
 if not COOKIES_FILE:
     candidate_cookies = BASE_DIR / "cookies.txt"
     if candidate_cookies.exists():
         COOKIES_FILE = str(candidate_cookies)
+    else:
+        cookies_text = os.getenv("COOKIES_TEXT", "").strip()
+        if cookies_text:
+            cookies_tmp = TEMP_DIR / "cookies.txt"
+            cookies_tmp.write_text(cookies_text, encoding="utf-8")
+            COOKIES_FILE = str(cookies_tmp)
