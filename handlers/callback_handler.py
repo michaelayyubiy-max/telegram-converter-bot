@@ -10,6 +10,7 @@ from config import TEMP_DIR
 from utils.helpers import get_temp_path, get_temp_dir, safe_remove, format_size
 from utils.keyboards import get_batch_collecting_keyboard, get_batch_keyboard
 from utils.task_store import task_store
+from utils.stats import stats_store
 from handlers.file_handler import detect_batch_type, format_batch_summary
 from converters import (
     pdf_to_docx, pdf_to_images, pdf_to_txt, pdf_to_html, pdf_compress, pdf_to_xlsx,
@@ -300,6 +301,7 @@ async def cb_batch_convert(callback: CallbackQuery, bot: Bot):
                 caption=caption_html,
                 parse_mode=ParseMode.HTML
             )
+            stats_store.record_conversion(callback.from_user.id)
             await progress_msg.edit_text("✅ <b>Barcha fayllar muvaffaqiyatli birlashtirildi va yuborildi!</b>", parse_mode=ParseMode.HTML)
 
         # 2. Convert each item individually
@@ -326,6 +328,7 @@ async def cb_batch_convert(callback: CallbackQuery, bot: Bot):
                 f"✅ <b>Barcha {sent_count} ta fayl alohida aylantirildi va yuborildi!</b>",
                 parse_mode=ParseMode.HTML
             )
+            stats_store.record_conversion(callback.from_user.id)
 
     except Exception as e:
         traceback.print_exc()
@@ -754,6 +757,7 @@ async def cb_convert(callback: CallbackQuery, bot: Bot):
                 await safe_send(bot.send_document, chat_id, out_file)
 
             await progress_msg.edit_text("✅ <b>Muvaffaqiyatli aylantirildi va yuborildi!</b>", parse_mode=ParseMode.HTML)
+            stats_store.record_conversion(callback.from_user.id)
         else:
             await progress_msg.edit_text("❌ <b>Aylantirishda xatolik yuz berdi.</b> Iltimos qaytadan urinib ko'ring.", parse_mode=ParseMode.HTML)
 

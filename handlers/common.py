@@ -6,6 +6,7 @@ from aiogram.enums import ParseMode
 from config import ADMIN_CHAT_ID
 from utils.keyboards import get_main_reply_keyboard
 from utils.task_store import task_store
+from utils.stats import stats_store
 
 router = Router()
 
@@ -130,9 +131,39 @@ MENU_BUTTONS = {
 }
 
 @router.message(CommandStart())
-async def cmd_start(message: Message):
-    task_store.set_waiting_suggestion(message.from_user.id, False)
+async def cmd_start(message: Message, bot: Bot):
+    user = message.from_user
+    task_store.set_waiting_suggestion(user.id, False)
+    is_new = stats_store.record_user(user.id, user.full_name or "", user.username or "")
+    if is_new and user.id != ADMIN_CHAT_ID:
+        try:
+            st = stats_store.get_stats()
+            uname = f"@{html.escape(user.username)}" if user.username else "yo'q"
+            await bot.send_message(
+                ADMIN_CHAT_ID,
+                f"🆕 <b>Yangi foydalanuvchi!</b>\n"
+                f"👤 {html.escape(user.full_name or 'Noma’lum')} ({uname})\n"
+                f"🆔 <code>{user.id}</code>\n"
+                f"📊 Jami: <b>{st['total_users']} ta</b>",
+                parse_mode=ParseMode.HTML
+            )
+        except Exception:
+            pass
     await message.answer(START_TEXT, parse_mode=ParseMode.HTML, reply_markup=get_main_reply_keyboard())
+
+@router.message(Command("stats"))
+async def cmd_stats(message: Message):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return
+    st = stats_store.get_stats()
+    await message.answer(
+        f"📊 <b>Bot statistikasi</b>\n\n"
+        f"👥 <b>Jami foydalanuvchilar:</b> <b>{st['total_users']}</b> ta\n"
+        f"🆕 <b>Bugungi yangi:</b> <b>{st['new_today']}</b> ta\n"
+        f"🟢 <b>Bugun faol:</b> <b>{st['active_today']}</b> ta\n"
+        f"⚡ <b>Jami aylantirishlar:</b> <b>{st['total_conversions']}</b> ta (bugun: <b>{st['conversions_today']}</b> ta)",
+        parse_mode=ParseMode.HTML
+    )
 
 @router.message(Command("help"))
 @router.message(F.text == "💡 Yordam")
