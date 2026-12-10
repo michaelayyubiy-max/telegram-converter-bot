@@ -923,31 +923,50 @@ def download_media_package(url: str, out_dir: str) -> dict:
     except Exception as e:
         err_str = str(e)
         if platform == "YouTube":
-            yt_res = _download_youtube_fast(url, "video", out_dir_path)
-            if yt_res:
-                out_file, _, disp_name = yt_res
-                clean_stem = Path(disp_name).stem
-                audio_file = str(out_dir_path / f"{clean_stem}_audio.mp3")
+            # Fallback 1: try alternative YouTube player clients (android_vr / ios)
+            for fallback_client in (["android_vr"], ["ios"]):
                 try:
-                    video_to_mp3(out_file, audio_file)
+                    fb_opts = dict(ydl_opts)
+                    fb_opts["extractor_args"] = {"youtube": {"player_client": fallback_client}}
+                    with yt_dlp.YoutubeDL(fb_opts) as ydl:
+                        info = ydl.extract_info(url, download=True)
+                        if info:
+                            raw_title = info.get("title") or raw_title
+                            author_name = info.get("uploader") or info.get("channel")
+                            duration = info.get("duration")
+                            err_str = ""
+                            break
                 except Exception:
-                    audio_file = None
-                return {
-                    "media_type": "video",
-                    "primary_file": out_file,
-                    "audio_file": audio_file if audio_file and os.path.exists(audio_file) else None,
-                    "extra_photos": [],
-                    "title": clean_stem,
-                    "author": None,
-                    "duration": None,
-                    "clean_stem": clean_stem,
-                    "audio_title": clean_stem,
-                    "platform": "YouTube",
-                    "icon": "🔴"
-                }
-        if "private video" in err_str.lower() or "this video has been removed" in err_str.lower() or "video unavailable" in err_str.lower():
-            raise RuntimeError("Ushbu video YouTube tomonidan cheklangan, yopiq (private) yoki o'chirib tashlangan.")
-        raise
+                    continue
+            if not err_str:
+                pass
+            else:
+                yt_res = _download_youtube_fast(url, "video", out_dir_path)
+                if yt_res:
+                    out_file, _, disp_name = yt_res
+                    clean_stem = Path(disp_name).stem
+                    audio_file = str(out_dir_path / f"{clean_stem}_audio.mp3")
+                    try:
+                        video_to_mp3(out_file, audio_file)
+                    except Exception:
+                        audio_file = None
+                    return {
+                        "media_type": "video",
+                        "primary_file": out_file,
+                        "audio_file": audio_file if audio_file and os.path.exists(audio_file) else None,
+                        "extra_photos": [],
+                        "title": clean_stem,
+                        "author": None,
+                        "duration": None,
+                        "clean_stem": clean_stem,
+                        "audio_title": clean_stem,
+                        "platform": "YouTube",
+                        "icon": "🔴"
+                    }
+        if err_str:
+            if "private video" in err_str.lower() or "this video has been removed" in err_str.lower() or "video unavailable" in err_str.lower():
+                raise RuntimeError("Ushbu video YouTube tomonidan cheklangan, yopiq (private) yoki o'chirib tashlangan.")
+            raise
 
     clean_stem = re.sub(r'[\\/*?:"<>|]', "", raw_title).strip() or "media"
     if len(clean_stem) > 45:
