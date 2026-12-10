@@ -132,23 +132,7 @@ MENU_BUTTONS = {
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, bot: Bot):
-    user = message.from_user
-    task_store.set_waiting_suggestion(user.id, False)
-    is_new = stats_store.record_user(user.id, user.full_name or "", user.username or "")
-    if is_new and user.id != ADMIN_CHAT_ID:
-        try:
-            st = stats_store.get_stats()
-            uname = f"@{html.escape(user.username)}" if user.username else "yo'q"
-            await bot.send_message(
-                ADMIN_CHAT_ID,
-                f"🆕 <b>Yangi foydalanuvchi!</b>\n"
-                f"👤 {html.escape(user.full_name or 'Noma’lum')} ({uname})\n"
-                f"🆔 <code>{user.id}</code>\n"
-                f"📊 Jami: <b>{st['total_users']} ta</b>",
-                parse_mode=ParseMode.HTML
-            )
-        except Exception:
-            pass
+    task_store.set_waiting_suggestion(message.from_user.id, False)
     await message.answer(START_TEXT, parse_mode=ParseMode.HTML, reply_markup=get_main_reply_keyboard())
 
 @router.message(Command("stats"))

@@ -6,8 +6,9 @@ from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from aiogram.types import BotCommand
 
-from config import BOT_TOKEN
+from config import BOT_TOKEN, ADMIN_CHAT_ID
 from handlers import common_router, file_router, callback_router
+from utils.stats import stats_store
 
 # Configure logging
 logging.basicConfig(
@@ -60,6 +61,29 @@ async def main():
         default=DefaultBotProperties(parse_mode=ParseMode.HTML)
     )
     dp = Dispatcher()
+
+    # Track every user on any message (not just /start)
+    @dp.message.middleware()
+    async def track_users_middleware(handler, event, data):
+        user = getattr(event, "from_user", None)
+        if user:
+            is_new = stats_store.record_user(user.id, user.full_name or "", user.username or "")
+            if is_new and user.id != ADMIN_CHAT_ID:
+                try:
+                    import html as _html
+                    st = stats_store.get_stats()
+                    uname = f"@{_html.escape(user.username)}" if user.username else "yo'q"
+                    await bot.send_message(
+                        ADMIN_CHAT_ID,
+                        f"🆕 <b>Yangi foydalanuvchi!</b>\n"
+                        f"👤 {_html.escape(user.full_name or 'Noma’lum')} ({uname})\n"
+                        f"🆔 <code>{user.id}</code>\n"
+                        f"📊 Jami: <b>{st['total_users']} ta</b>",
+                        parse_mode=ParseMode.HTML
+                    )
+                except Exception:
+                    pass
+        return await handler(event, data)
 
     # Register routers in priority order
     dp.include_router(common_router)
